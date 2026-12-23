@@ -21,6 +21,14 @@ app.add_middleware(
     https_only=os.getenv("COOKIE_SECURE", "false").lower() == "true",
 )
 
+@app.middleware("http")
+async def prevent_cached_auth_pages(request: Request, call_next):
+    response = await call_next(request)
+    response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
+    response.headers["Pragma"] = "no-cache"
+    response.headers["Expires"] = "0"
+    return response
+
 ISSUER = os.getenv("HEIMDALL_ISSUER", "").rstrip("/")
 CLIENT_ID = "heimdall-playground"
 CLIENT_SECRET = "heimdall-playground-demo-client-secret-v1"
@@ -192,10 +200,23 @@ def callback(request: Request, code: str = "", state: str = ""):
 
 @app.get("/logout")
 def logout(request: Request):
+    # Clear the signed-in identity and any in-progress OAuth state.
     request.session.clear()
-    if ISSUER:
-        return RedirectResponse(f"{ISSUER}/auth/browser-logout", status_code=303)
-    return RedirectResponse("/", status_code=303)
+    destination = (
+        f"{ISSUER}/auth/browser-logout"
+        if ISSUER
+        else "/"
+    )
+    response = RedirectResponse(destination, status_code=303)
+    # Explicitly expire the Playground's host-only session cookie.
+    response.delete_cookie(
+        key="session",
+        path="/",
+        httponly=True,
+        secure=os.getenv("COOKIE_SECURE", "false").lower() == "true",
+        samesite="lax",
+    )
+    return response
 
 
 @app.get("/health")
