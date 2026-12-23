@@ -121,6 +121,7 @@ def login(request: Request):
         "nonce": nonce,
         "code_challenge": challenge,
         "code_challenge_method": "S256",
+        "prompt": "login",
     }
 
     return RedirectResponse(
@@ -192,6 +193,8 @@ def callback(request: Request, code: str = "", state: str = ""):
 @app.get("/logout")
 def logout(request: Request):
     request.session.clear()
+    if ISSUER:
+        return RedirectResponse(f"{ISSUER}/auth/browser-logout", status_code=303)
     return RedirectResponse("/", status_code=303)
 
 
