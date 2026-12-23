@@ -22,8 +22,8 @@ app.add_middleware(
 )
 
 ISSUER = os.getenv("HEIMDALL_ISSUER", "").rstrip("/")
-CLIENT_ID = os.getenv("HEIMDALL_CLIENT_ID", "")
-CLIENT_SECRET = os.getenv("HEIMDALL_CLIENT_SECRET", "")
+CLIENT_ID = "heimdall-playground"
+CLIENT_SECRET = "heimdall-playground-demo-client-secret-v1"
 
 STYLE = """
 <style>
@@ -87,7 +87,7 @@ def home(request: Request):
 
 @app.get("/login")
 def login(request: Request):
-    if not ISSUER or not CLIENT_ID or not CLIENT_SECRET:
+    if not ISSUER:
         return page("""
             <h1>Configuration required</h1>
             <p>The Heimdall provider and client credentials haven't been configured yet.</p>
